@@ -184,6 +184,8 @@ pub enum VcpuExit<'a> {
         /// size
         size: u64,
     },
+    /// Corresponds to KVM_EXIT_ARM_NISV.
+    ArmNisv(u64 /* esr_iss */, u64 /* fault_ipa */),
     /// Corresponds to an exit reason that is unknown from the current version
     /// of the kvm-ioctls crate. Let the consumer decide about what to do with
     /// it.
@@ -1641,6 +1643,12 @@ impl VcpuFd {
                     Ok(VcpuExit::IoapicEoi(eoi.vector))
                 }
                 KVM_EXIT_HYPERV => Ok(VcpuExit::Hyperv),
+                KVM_EXIT_ARM_NISV => {
+                    // SAFETY: Safe because the exit_reason (which comes from the kernel) told us
+                    // which union field to use.
+                    let nisv = unsafe { &mut run.__bindgen_anon_1.arm_nisv };
+                    Ok(VcpuExit::ArmNisv(nisv.esr_iss, nisv.fault_ipa))
+                },
                 r => Ok(VcpuExit::Unsupported(r)),
             }
         } else {
